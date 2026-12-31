@@ -7,21 +7,21 @@
 input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid #8884;border-radius:8px;padding:9px;min-width:0}
 button{background:var(--acc);color:var(--on);border:0}.top{display:flex;gap:8px}.top>*{flex:1}
 .left{margin:14px 0;padding:16px;border-radius:14px;background:var(--acc);color:var(--on)}.left b{display:block;font-size:32px}
-.row{display:grid;grid-template-columns:1fr 112px 72px;gap:6px;margin:6px 0;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 96px 62px 34px;gap:6px;margin:6px 0;align-items:center}
 .inc{grid-template-columns:1fr 150px}h3{margin:20px 0 6px}small{color:var(--mute)}
-.bar{margin:8px 0}.bar span{display:flex;justify-content:space-between;gap:8px}.bar i{display:block;height:10px;border-radius:5px;background:var(--acc);margin-top:3px}.bar i.in{background:var(--mute);opacity:.6}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:6px 0;border-bottom:1px solid #8883}td:first-child,th:first-child{text-align:left}
+.bar{margin:8px 0}.bar span{display:flex;justify-content:space-between;gap:8px}.bar i{display:block;height:10px;border-radius:5px;background:var(--acc);margin-top:3px}.bar i.in{background:var(--mute);opacity:.6}.cat{display:flex;justify-content:space-between;border-bottom:2px solid var(--acc);padding-bottom:4px}.del{padding:9px 0;background:transparent;color:var(--mute);border:1px solid #8884}.quick{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ic{font-style:normal;filter:grayscale(1);margin-right:6px}.pay{display:flex;align-items:center;gap:8px;padding:5px 0}.pay small{margin-left:auto}.debt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;padding-bottom:8px;border-bottom:1px solid #8884}.debt button{grid-column:1/-1}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:6px 0;border-bottom:1px solid #8883}td:first-child,th:first-child{text-align:left}
 </style></head><body>
 <div class="top"><select id="y" aria-label="Yil"></select><select id="m" aria-label="Oy"></select><button id="tab">Yillik</button></div>
-<main id="v"></main><p><small id="st"></small></p>
+<main id="v"></main><section id="debt"></section><p><small id="st"></small></p>
 <script>
 const tg=window.Telegram&&Telegram.WebApp,cloud=tg&&tg.isVersionAtLeast&&tg.isVersionAtLeast('6.9')&&tg.initData?tg.CloudStorage:null;
 if(tg){tg.ready();tg.expand()}
 const M='Yanvar Fevral Mart Aprel May Iyun Iyul Avgust Sentabr Oktabr Noyabr Dekabr'.split(' ');
 const INC=['Oylik','O‘tgan oydan qoldiq','Avans','Boshqa tushum'];
-const BASE='ТР (Мне)|ТР (Азиза)|UMS (Мне)|UMS (Adajon)|UMS (Oyijon)|UMS (Азиза)|Cash 05|Cash 19|Cash 15+|Cash 19+|Cash -+|Eat (Обед)|Eat (Обед)|Eat (Tovuq)|Eat (FeedUp)|Eat (Oq-Tepa)|Eat (Safiya)|Eat (Iskandar donar)|For Revolusion (English)|For Revolusion (VISA)|For Revolusion (Workout)|For Revolusion (1Fit)|Market|Market|Market (Korzinka)|Market (Cheese day)|Market (Xitoy)|Market (Havas)|Market (Havas)|Market (Odil)|Market (Macro)|Market (Macro)|Market (Uzum)|Market (Babby market)|Studio|Studio|Долг|Долг|Keybord [MCHOSE]|Stomatolog|Internet (Uzonline)|Dorixona|UMRA|Остатка пр.го м.а|500 $|Bozor|To\'yana|Komunal'.split('|');
+const BASE='Market|Bozor|Tushlik|Kafe|Naqd pul|Telefon|Internet|Elektr|Gaz|Suv|Chiqindi|Transport|Taksi|O‘quv kursi|Sport|Kitob|Dorixona|Shifokor|Kiyim|Qarz|Sovg‘a|Ehson|Jamg‘arma|Boshqa'.split('|');
 const $=id=>document.getElementById(id);let d,year,mon,annual=false,timer,ticket=0,pending;
 const p=n=>String(n).padStart(2,'0');
-const fresh=m=>({i:['','','',''],e:BASE.map(n=>[n.startsWith('Cash')?n.replace(/ (\d\d|-)(\+?)$/,(a,x,q)=>' '+x+'/'+p(q?(m+1)%12+1:m+1)):n,'',''])});
+const fresh=()=>({i:['','','',''],e:BASE.map(n=>[n,'',''])});
 const key=(y,m)=>'h'+y+'_'+m;
 const num=s=>parseFloat(String(s).replace(/\s/g,'').replace(',','.'))||0;
 const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
@@ -34,36 +34,63 @@ function save(){pending=[key(year,mon),JSON.stringify(d)];clearTimeout(timer);ti
 const spent=x=>x.e.reduce((a,r)=>a+num(r[1]),0);
 const total=x=>x.i.reduce((a,v)=>a+num(v),0);
 const income=x=>total(x)-num(x.i[1]);
-async function load(m){const s=await get(key(year,m));return s?JSON.parse(s):fresh(m)}
-const GR=[['Market',/^Market|^Bozor/i],['Ovqat',/^Eat/i],['Naqd (Cash)',/^Cash/i],['Aloqa va internet',/^(UMS|Ucell|Internet)/i],['Transport (ТР)',/^(ТР|TP)/i],['Rivojlanish',/^For Revol/i]];
+async function load(m){const s=await get(key(year,m));return s?JSON.parse(s):fresh()}
+const GR=[['Market',/^(Market|Bozor)/i],['Ovqat',/^(Eat|Tushlik|Kafe|Ovqat)/i],['Komunal',/^(Komunal|Elektr|Svet|Gaz|Suv|Chiqindi|Issiqlik)/i],['Naqd (Cash)',/^(Cash|Naqd)/i],['Aloqa va internet',/^(UMS|Ucell|Internet|Telefon)/i],['Transport',/^(ТР|TP|Transport|Taksi)/i],['Rivojlanish',/^(For Revol|O‘quv|Sport|Kitob)/i]];
 const bar=(v,max,cls='')=>`<i class="${cls}" style="width:${max>0?Math.max(0,v)/max*100:0}%"></i>`;
-function chart(){const g={};d.e.forEach(r=>{const v=num(r[1]);if(!v)return;const k=(GR.find(x=>x[1].test(r[0].trim()))||['Boshqa'])[0];g[k]=(g[k]||0)+v});
+const CATS=[...GR.map(x=>x[0]),'Boshqa'];
+const PRE=['Market ','Ovqat ','Komunal ','Naqd ','Internet ','Transport ','O‘quv ',''];
+const cat=n=>(GR.find(x=>x[1].test(String(n).trim()))||['Boshqa'])[0];
+const grp=r=>r[3]||cat(r[0]);
+const ICON=['🛒','🍽','💡','💵','📱','🚕','📚','📦'];
+const ic=k=>`<em class="ic" aria-hidden="true">${ICON[CATS.indexOf(k)]||'📦'}</em>`;
+function chart(){const g={};d.e.forEach(r=>{const v=num(r[1]);if(!v)return;const k=grp(r);g[k]=(g[k]||0)+v});
  const a=Object.entries(g).sort((x,y)=>y[1]-x[1]),all=spent(d),max=a.length?a[0][1]:0;
- $('chart').innerHTML=a.map(([k,v])=>`<div class="bar"><span>${k}<small>${fmt(v)} (${all>0?Math.round(v/all*100):0}%)</small></span>${bar(v,max)}</div>`).join('')||'<small>Summa kiritsangiz, diagramma shu yerda chiqadi.</small>'}
-function calc(){chart();const all=total(d),s=spent(d),c=d.e.reduce((a,r)=>a+num(r[2]),0);
+ $('chart').innerHTML=a.map(([k,v])=>`<div class="bar"><span><span>${ic(k)}${k}</span><small>${fmt(v)} (${all>0?Math.round(v/all*100):0}%)</small></span>${bar(v,max)}</div>`).join('')||'<small>Summa kiritsangiz, diagramma shu yerda chiqadi.</small>'}
+let prev=null,debts=null,dt;
+function extra(){const left=total(d)-spent(d),now=new Date(),dim=new Date(year,mon+1,0).getDate(),diff=(year-now.getFullYear())*12+mon-now.getMonth(),days=diff===0?dim-now.getDate()+1:diff>0?dim:0;
+ $('day').textContent=days&&total(d)?(left>0?`Kuniga ${fmt(Math.floor(left/days))} sarflash mumkin (${days} kun)`:'Byudjet tugadi'):'';
+ const sum=(x,k)=>x?x.e.reduce((a,r)=>a+(grp(r)===k?num(r[1]):0),0):0;
+ $('cmp').innerHTML=CATS.map(k=>{const a=sum(d,k),b=sum(prev,k),q=a-b;return a||b?`<div class="pay">${ic(k)}${k}<small>${q>0?'▲ '+fmt(q)+' ko‘p':q<0?'▼ '+fmt(-q)+' kam':'o‘zgarmagan'}</small></div>`:''}).join('')||'<small>Taqqoslash uchun summa hali yo‘q.</small>'}
+function drawDebt(){$('debt').innerHTML='<h3>Qarz daftari</h3>'+(debts?debts.map((r,j)=>`<div class="debt"><select aria-label="Turi" data-q="${j}" data-f="3"><option value="0">Men berdim</option><option value="1" ${r[3]=='1'?'selected':''}>Men oldim</option></select><input placeholder="Kim" data-q="${j}" data-f="0" value="${esc(r[0])}"><input placeholder="Summa" inputmode="decimal" data-q="${j}" data-f="1" value="${esc(r[1])}"><input type="date" aria-label="Qaytarish sanasi" data-q="${j}" data-f="2" value="${esc(r[2])}"><button data-rm="${j}">Yopildi, o‘chirish</button></div>`).join('')+'<button id="debtAdd">Qarz qo‘shish</button>':'<small>Qarzlar o‘qilmadi. Ilovani qayta oching.</small>')}
+function putDebt(){clearTimeout(dt);const s=JSON.stringify(debts),done=er=>$('st').textContent=er?'Saqlanmadi: '+er:'Saqlandi';
+ if(cloud){if(s.length>4096)return done('qarzlar juda ko‘p');cloud.setItem('debts',s,done)}else{try{localStorage.setItem('debts',s);done()}catch(x){done(x)}}}
+$('debt').oninput=ev=>{const q=ev.target.dataset;if(!q.q)return;debts[q.q][q.f]=ev.target.value;clearTimeout(dt);dt=setTimeout(putDebt,500)};
+$('debt').onclick=ev=>{const b=ev.target;if(b.id==='debtAdd')debts.push(['','','','0']);else if(b.dataset.rm!==undefined){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Yana bosing';return}debts.splice(b.dataset.rm,1)}else return;putDebt();drawDebt()};
+get('debts').then(v=>{debts=v?JSON.parse(v):[];drawDebt()}).catch(()=>drawDebt());
+function add(g,name,v){const r=d.e.find(r=>grp(r)===g&&r[0].trim().toLowerCase()===name.toLowerCase());if(r)r[1]=String(Math.round((num(r[1])+v)*100)/100);else d.e.push([name,String(v),'',g]);
+ draw();save();$('st').textContent=`Qo‘shildi: ${name} (${g}), ${fmt(v)}`}
+function calc(){extra();chart();CATS.forEach((k,n)=>{const el=$('s'+n);if(el)el.textContent=fmt(d.e.reduce((a,r)=>a+(grp(r)===k?num(r[1]):0),0))});const all=total(d),s=spent(d),c=d.e.reduce((a,r)=>a+num(r[2]),0);
  $('left').textContent=fmt(all-s);$('sum').textContent=`Byudjet: ${fmt(all)}, xarajat: ${fmt(s)}, keshbek: ${fmt(c)}`}
-function draw(){$('v').innerHTML=`<div class="left">Qoldiq (so‘m)<b id="left"></b><span id="sum"></span></div><h3>Xarajatlar diagrammasi</h3><div id="chart"></div><h3>Tushum</h3>`+
+function draw(){d.e.forEach(r=>{r[3]=grp(r)});$('v').innerHTML=`<div class="left">Qoldiq (so‘m)<b id="left"></b><span id="sum"></span><div id="day"></div></div><h3>O‘tgan oyga nisbatan</h3><div id="cmp"></div><h3>Tez qo‘shish</h3><div class="quick"><input id="qa" inputmode="decimal" placeholder="Summa"><select id="qg" aria-label="Bo‘lim">${CATS.map(k=>`<option>${k}</option>`).join('')}</select><input id="qn" placeholder="Nomi (ixtiyoriy)"><button id="quick">Qo‘shish</button></div><h3>Xarajatlar diagrammasi</h3><div id="chart"></div><h3>Tushum</h3>`+
  INC.map((n,j)=>`<label class="row inc">${n}<input inputmode="decimal" data-i="${j}" value="${esc(d.i[j])}"></label>`).join('')+
  (mon?'<button id="carry">O‘tgan oy qoldig‘ini olish</button>':'')+
- `<h3>Xarajatlar</h3><div class="row"><small>Nomi</small><small>Summa</small><small>Keshbek</small></div>`+
- d.e.map((r,j)=>`<div class="row">`+r.map((v,c)=>`<input ${c?'inputmode="decimal"':''} aria-label="${['Nomi','Summa','Keshbek'][c]}" data-r="${j}" data-c="${c}" value="${esc(v)}">`).join('')+`</div>`).join('')+
- '<button id="add">Qator qo‘shish</button>';calc()}
-async function show(){flush();const t=++ticket;year=+$('y').value;mon=+$('m').value;d=null;$('v').textContent='Yuklanmoqda…';
+ `<h3>Xarajatlar</h3>${mon?'<button id="copy">O‘tgan oy ro‘yxatini ko‘chirish</button>':''}<div class="row"><small>Nomi</small><small>Summa</small><small>Keshbek</small><span></span></div>`+
+ CATS.map((k,n)=>{return `<h3 class="cat"><span>${ic(k)}${k}</span><span id="s${n}"></span></h3>`+d.e.map((r,j)=>grp(r)!==k?'':`<div class="row">`+r.slice(0,3).map((v,c)=>`<input ${c?'inputmode="decimal"':''} aria-label="${['Nomi','Summa','Keshbek'][c]}" data-r="${j}" data-c="${c}" value="${esc(v)}">`).join('')+`<button class="del" data-del="${j}" aria-label="Qatorni o‘chirish">×</button></div>`).join('')+`<button data-add="${n}">${k}: qator qo‘shish</button>`}).join('');calc()}
+async function show(){flush();$('debt').hidden=annual;const t=++ticket;year=+$('y').value;mon=+$('m').value;d=null;$('v').textContent='Yuklanmoqda…';
  $('tab').textContent=annual?'Oylik':'Yillik';
  try{if(annual){const a=await Promise.all(M.map((_,m)=>load(m)));if(t!==ticket)return;
    let L=0,I=0;const rows=a.map((x,m)=>{const l=total(x)-spent(x),g=income(x);L+=l;I+=g;return`<tr><td>${M[m]}</td><td>${fmt(l)}</td><td>${fmt(g)}</td></tr>`}).join('');
    const max=Math.max(...a.map(x=>Math.max(spent(x),income(x))));
    const bars=a.map((x,m)=>`<div class="bar"><span>${M[m]}<small>${fmt(income(x))} / ${fmt(spent(x))}</small></span>${bar(income(x),max,'in')}${bar(spent(x),max)}</div>`).join('');
    $('v').innerHTML=`<h3>Daromad va xarajat</h3><small>Och rang: daromad, to‘q rang: xarajat</small>${bars}<h3>${year}-yil</h3><table><tr><th>Oy</th><th>Qoldiq</th><th>Daromad</th></tr>${rows}<tr><th>Jami</th><th>${fmt(L)}</th><th>${fmt(I)}</th></tr><tr><td>O‘rtacha oyiga</td><td>${fmt(L/12)}</td><td>${fmt(I/12)}</td></tr></table>`}
-  else{const x=await load(mon);if(t!==ticket)return;d=x;draw()}
+  else{const x=await load(mon);let q=null;try{q=mon?await load(mon-1):JSON.parse(await get(key(year-1,11)))}catch(e){}if(t!==ticket)return;prev=q;d=x;draw()}
  }catch(x){if(t===ticket)$('v').textContent='Ma’lumot o‘qilmadi. Ilovani qayta oching.'}}
-$('v').oninput=ev=>{const s=ev.target.dataset;if(!d)return;if(s.i)d.i[s.i]=ev.target.value;else d.e[s.r][s.c]=ev.target.value;calc();save()};
+$('v').oninput=ev=>{const s=ev.target.dataset;if(!d)return;if(s.i)d.i[s.i]=ev.target.value;else if(s.r)d.e[s.r][s.c]=ev.target.value;else return;calc();save()};
 $('v').onclick=async ev=>{const id=ev.target.id;if(!d)return;
- if(id==='add'){d.e.push(['','','']);draw();save()}
+ const k=ev.target.dataset.del;if(k!==undefined){if((d.e[k][1]||d.e[k][2])&&ev.target.textContent==='×'){ev.target.textContent='?';$('st').textContent='O‘chirish uchun yana bosing';return}d.e.splice(k,1);draw();save();return}
+ if(id==='quick'){const v=num($('qa').value),g=$('qg').value,name=$('qn').value.trim()||g;if(v<=0){$('st').textContent='Summani kiriting';return}
+  add(g,name,v);$('qg').value=g;return}
+ if(id==='copy'){const b=ev.target,t=ticket;if(d.e.some(r=>r[1]||r[2])&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Bu oydagi summalar o‘chadi. Yana bosing';return}
+  try{const x=await load(mon-1);if(t!==ticket)return;d.e=x.e.map(r=>[r[0],'','',grp(r)]);draw();save()}catch(e){$('st').textContent='O‘tgan oy o‘qilmadi'}return}
+ const n=ev.target.dataset.add;if(n!==undefined){d.e.push([PRE[n],'','',CATS[n]]);draw();save()}
  if(id==='carry'){const t=ticket;try{const x=await load(mon-1);if(t!==ticket)return;d.i[1]=String(Math.round((total(x)-spent(x))*100)/100);draw();save()}catch(e){$('st').textContent='O‘tgan oy o‘qilmadi'}}};
 for(let y=2026;y<=2030;y++)$('y').add(new Option(y,y));
 M.forEach((n,m)=>$('m').add(new Option(n,m)));
 $('y').value=2027;$('m').value=0;
 $('y').onchange=show;$('m').onchange=()=>{annual=false;show()};$('tab').onclick=()=>{annual=!annual;show()};
-addEventListener('pagehide',flush);show();
+let inc=null;try{inc=JSON.parse(new URLSearchParams(location.search).get('add'))}catch(e){}
+if(inc){$('y').value=inc.y;$('m').value=inc.m}
+function apply(){if(!inc||!d)return;d.seen=d.seen||[];if(d.seen.includes(inc.id)){$('st').textContent='Bu xarajat avval qo‘shilgan';return}
+ inc.a.forEach(([n,v,g])=>add(g,n,v));d.seen=[...d.seen,inc.id].slice(-30);save();flush();alert('Hisobga qo‘shildi')}
+addEventListener('pagehide',()=>{flush();if(debts)putDebt()});show().then(apply);
 </script></body></html>
