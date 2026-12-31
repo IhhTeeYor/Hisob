@@ -10,9 +10,10 @@ button{background:var(--acc);color:var(--on);border:0}.top{display:flex;gap:8px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 96px 62px 34px;gap:6px;margin:6px 0;align-items:center}
 .inc{grid-template-columns:1fr 150px}h3{margin:20px 0 6px}small{color:var(--mute)}
 .bar{margin:8px 0}.bar span{display:flex;justify-content:space-between;gap:8px}.bar i{display:block;height:10px;border-radius:5px;background:var(--acc);margin-top:3px}.bar i.in{background:var(--mute);opacity:.6}.cat{display:flex;justify-content:space-between;border-bottom:2px solid var(--acc);padding-bottom:4px}.del{padding:9px 0;background:transparent;color:var(--mute);border:1px solid #8884}.quick{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ic{font-style:normal;filter:grayscale(1);margin-right:6px}.pay{display:flex;align-items:center;gap:8px;padding:5px 0}.pay small{margin-left:auto}.debt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;padding-bottom:8px;border-bottom:1px solid #8884}.debt button{grid-column:1/-1}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:6px 0;border-bottom:1px solid #8883}td:first-child,th:first-child{text-align:left}
-</style></head><body>
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body>
 <div class="top"><select id="y" aria-label="Yil"></select><select id="m" aria-label="Oy"></select><button id="tab">Yillik</button></div>
-<main id="v"></main><section id="debt"></section><p><small id="st"></small></p>
+<main id="v"></main><section id="debt"></section><p><button id="xl">Excel faylni olish</button></p><p><small id="st"></small></p>
 <script>
 const tg=window.Telegram&&Telegram.WebApp,cloud=tg&&tg.isVersionAtLeast&&tg.isVersionAtLeast('6.9')&&tg.initData?tg.CloudStorage:null;
 if(tg){tg.ready();tg.expand()}
@@ -93,4 +94,46 @@ if(inc){$('y').value=inc.y;$('m').value=inc.m}
 function apply(){if(!inc||!d)return;d.seen=d.seen||[];if(d.seen.includes(inc.id)){$('st').textContent='Bu xarajat avval qo‘shilgan';return}
  inc.a.forEach(([n,v,g])=>add(g,n,v));d.seen=[...d.seen,inc.id].slice(-30);save();flush();alert('Hisobga qo‘shildi')}
 addEventListener('pagehide',()=>{flush();if(debts)putDebt()});show().then(apply);
+// Cloudflare Worker manzilingizni shu yerga yozing
+const WORKER='https://WORKER_MANZILI.workers.dev';
+function book(data,debtList,y){
+ const wb=new ExcelJS.Workbook(),ru='Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь'.split(' '),F='#,##0.00';
+ const fill=(c,a)=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:a}}};
+ const round=v=>Math.round(v*100)/100,totals=[];
+ data.forEach((x,m)=>{const name='01.'+String(m+1).padStart(2,'0')+'.'+y,s=wb.addWorksheet(name);
+  [28,22,18,18,36].forEach((w,i)=>s.getColumn(i+1).width=w);
+  const set=(a,v,f)=>{const c=s.getCell(a);c.value=v;if(f)c.numFmt=f;return c};
+  const inc=x.i.map(num),all=round(total(x)),rows=x.e.filter(r=>r[0]||r[1]||r[2]);
+  const end=Math.max(50,2+rows.length),t=end+1,sp=round(spent(x)),cb=round(rows.reduce((a,r)=>a+num(r[2]),0));
+  set('A1',ru[m]);set('B1',new Date(Date.UTC(y,m,1)),'dd.mm.yyyy');set('C1',{formula:'SUM(D1:D4)',result:all},F);
+  ['Зарплата','Остатка пр.го м.а','Avans','Приход (другой)'].forEach((l,i)=>{set('D'+(i+1),inc[i]||null,F);set('E'+(i+1),l)});
+  set('D5',{formula:'D1+D4+D3',result:round(income(x))},F);set('E5','Чистый пр.');
+  ['Название','Месечный расход','Кеш-бэк'].forEach((h,i)=>{const c=s.getCell(2,i+1);c.value=h;c.font={bold:true,color:{argb:'FFFFFFFF'}};fill(c,'FF4F81BD')});
+  rows.forEach((r,j)=>{set('A'+(j+3),r[0]);set('B'+(j+3),r[1]?num(r[1]):null,F);set('C'+(j+3),r[2]?num(r[2]):null,F)});
+  fill(set('A'+t,{formula:`C1-B${t}`,result:round(all-sp)},F),'FF00B050');
+  fill(set('B'+t,{formula:`SUM(B3:B${end})`,result:sp},F),'FFFFFF00');
+  set('C'+t,{formula:`SUM(C3:C${end})`,result:cb},F);set('A'+(t+1),'Остатка');set('B'+(t+1),'Расход');
+  totals.push([name,t,round(all-sp),round(income(x))])});
+ const s=wb.addWorksheet('Сумма');[14,18,18,18,14].forEach((w,i)=>s.getColumn(i+1).width=w);
+ s.addRow(['№','Остатка','Доход']).font={bold:true};
+ totals.forEach(([n,t,l,g],m)=>s.addRow([ru[m],{formula:`'${n}'!A${t}`,result:l},{formula:`'${n}'!D5`,result:g}]));
+ const L=round(totals.reduce((a,v)=>a+v[2],0)),I=round(totals.reduce((a,v)=>a+v[3],0));
+ s.addRow(['Сумма',{formula:'SUM(B2:B13)',result:L},{formula:'SUM(C2:C13)',result:I},{formula:'C14/12',result:I/12},'Ср. Мес.Д.']);
+ s.addRow([null,null,null,{formula:'B14/12',result:L/12},'Ср. Мес.О.']);
+ for(let r=2;r<=15;r++)for(const c of 'BCD')s.getCell(c+r).numFmt=F;
+ if(debtList&&debtList.length){const q=wb.addWorksheet('Qarzlar');[14,24,18,16].forEach((w,i)=>q.getColumn(i+1).width=w);
+  q.addRow(['Turi','Kim','Summa','Sana']).font={bold:true};debtList.forEach(r=>q.addRow([r[3]=='1'?'Men oldim':'Men berdim',r[0],num(r[1]),r[2]]).getCell(3).numFmt=F)}
+ return wb}
+async function exportXlsx(){const b=$('xl'),say=t=>$('st').textContent=t;
+ if(!tg||!tg.initData)return say('Ilovani Telegramdagi bot ichidan oching.');
+ b.disabled=true;say('Fayl tayyorlanmoqda…');
+ try{flush();const y=year,cur=d,cm=mon,data=await Promise.all(M.map((_,m)=>cur&&m===cm?cur:load(m)));
+  const f=new FormData();f.append('initData',tg.initData);
+  f.append('file',new Blob([await book(data,debts,y).xlsx.writeBuffer()]),`Hisob_${y}.xlsx`);
+  const r=await fetch(WORKER+'/export',{method:'POST',body:f}),msg=await r.text();
+  say(r.ok?'Excel fayl bot chatiga yuborildi.':'Yuborilmadi: '+msg)}
+ catch(e){say('Yuborilmadi. Internet va Worker manzilini tekshiring.')}
+ b.disabled=false}
+$('xl').onclick=exportXlsx;
+
 </script></body></html>
