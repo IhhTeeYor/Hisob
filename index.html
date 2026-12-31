@@ -96,14 +96,15 @@ function apply(){if(!inc||!d)return;d.seen=d.seen||[];if(d.seen.includes(inc.id)
 addEventListener('pagehide',()=>{flush();if(debts)putDebt()});show().then(apply);
 // Cloudflare Worker manzilingizni shu yerga yozing
 const WORKER='https://summer-sunset-197a.ihhteeshka13.workers.dev';
+const XC={'Transport':'DCE6F1','Aloqa va internet':'D7E4BC','Naqd (Cash)':'948A54','Ovqat':'00B050','Rivojlanish':'548DD4','Market':'215967','Komunal':'E26B0A','Boshqa':''},ORDER=Object.keys(XC);
 function book(data,debtList,y){
  const wb=new ExcelJS.Workbook(),ru='Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь'.split(' '),F='#,##0.00';
  const fill=(c,a)=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:a}}};
  const round=v=>Math.round(v*100)/100,totals=[];
  data.forEach((x,m)=>{const name='01.'+String(m+1).padStart(2,'0')+'.'+y,s=wb.addWorksheet(name);
   [28,22,18,18,36].forEach((w,i)=>s.getColumn(i+1).width=w);
-  const set=(a,v,f)=>{const c=s.getCell(a);c.value=v;if(f)c.numFmt=f;return c};
-  const inc=x.i.map(num),all=round(total(x)),rows=x.e.filter(r=>r[0]||r[1]||r[2]);
+  const set=(a,v,f)=>{const c=s.getCell(a);c.value=v;c.alignment={horizontal:'center'};if(f)c.numFmt=f;return c};
+  const inc=x.i.map(num),all=round(total(x)),rows=x.e.filter(r=>r[0]||r[1]||r[2]).sort((a,b)=>ORDER.indexOf(grp(a))-ORDER.indexOf(grp(b)));
   const end=Math.max(50,2+rows.length),t=end+1,sp=round(spent(x)),cb=round(rows.reduce((a,r)=>a+num(r[2]),0));
   set('A1',ru[m]);set('B1',new Date(Date.UTC(y,m,1)),'dd.mm.yyyy');set('C1',{formula:'SUM(D1:D4)',result:all},F);
   ['Зарплата','Остатка пр.го м.а','Avans','Приход (другой)'].forEach((l,i)=>{set('D'+(i+1),inc[i]||null,F);set('E'+(i+1),l)});
@@ -113,14 +114,23 @@ function book(data,debtList,y){
   fill(set('A'+t,{formula:`C1-B${t}`,result:round(all-sp)},F),'FF00B050');
   fill(set('B'+t,{formula:`SUM(B3:B${end})`,result:sp},F),'FFFFFF00');
   set('C'+t,{formula:`SUM(C3:C${end})`,result:cb},F);set('A'+(t+1),'Остатка');set('B'+(t+1),'Расход');
+  const line={style:'thin'},box={left:line,right:line,top:line,bottom:line};
+  for(let i=1;i<=5;i++){s.getCell('E'+i).font={bold:true};if(i<5){const c=s.getCell('D'+i);c.font={bold:true};c.border=box}}
+  fill(s.getCell('D5'),'FF92D050');fill(s.getCell('E5'),'FF92D050');
+  for(let n=3;n<=end;n++){const r=rows[n-3],color=r&&XC[grp(r)];for(let k=1;k<=3;k++){const c=s.getCell(n,k);c.border={bottom:{style:'thin',color:{argb:'FF95B3D7'}}};c.alignment={horizontal:k>1?'center':'left'};
+    if(color){fill(c,'FF'+color);if(color==='215967')c.font={color:{argb:'FFFFFFFF'}}}else if(n%2)fill(c,'FFDCE6F1')}}
+  for(const a of ['A','B','C'])s.getCell(a+t).border=box;s.getCell('B'+t).font={color:{argb:'FFFF0000'}};fill(s.getCell('C'+t),'FFFFFF00');
   totals.push([name,t,round(all-sp),round(income(x))])});
  const s=wb.addWorksheet('Сумма');[14,18,18,18,14].forEach((w,i)=>s.getColumn(i+1).width=w);
- s.addRow(['№','Остатка','Доход']).font={bold:true};
+ s.addRow(['№','Остатка','Доход']);
  totals.forEach(([n,t,l,g],m)=>s.addRow([ru[m],{formula:`'${n}'!A${t}`,result:l},{formula:`'${n}'!D5`,result:g}]));
  const L=round(totals.reduce((a,v)=>a+v[2],0)),I=round(totals.reduce((a,v)=>a+v[3],0));
  s.addRow(['Сумма',{formula:'SUM(B2:B13)',result:L},{formula:'SUM(C2:C13)',result:I},{formula:'C14/12',result:I/12},'Ср. Мес.Д.']);
  s.addRow([null,null,null,{formula:'B14/12',result:L/12},'Ср. Мес.О.']);
  for(let r=2;r<=15;r++)for(const c of 'BCD')s.getCell(c+r).numFmt=F;
+ const paint=(a,color,white)=>{const c=s.getCell(a);fill(c,'FF'+color);if(white)c.font={bold:true,color:{argb:'FFFFFFFF'}}};
+ for(const k of 'ABC'){paint(k+1,'9BBB59',true);for(let r=2;r<14;r++)paint(k+r,r%2?'EBF1DE':'D8E4BC');paint(k+14,'948A54',true)}
+ for(const a of ['D14','E14','D15','E15'])paint(a,'215967',true);
  if(debtList&&debtList.length){const q=wb.addWorksheet('Qarzlar');[14,24,18,16].forEach((w,i)=>q.getColumn(i+1).width=w);
   q.addRow(['Turi','Kim','Summa','Sana']).font={bold:true};debtList.forEach(r=>q.addRow([r[3]=='1'?'Men oldim':'Men berdim',r[0],num(r[1]),r[2]]).getCell(3).numFmt=F)}
  return wb}
