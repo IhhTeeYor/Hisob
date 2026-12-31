@@ -104,13 +104,13 @@ function book(data,debtList,y){
  data.forEach((x,m)=>{const name='01.'+String(m+1).padStart(2,'0')+'.'+y,s=wb.addWorksheet(name);
   [28,22,18,18,36].forEach((w,i)=>s.getColumn(i+1).width=w);
   const set=(a,v,f)=>{const c=s.getCell(a);c.value=v;c.alignment={horizontal:'center'};if(f)c.numFmt=f;return c};
-  const inc=x.i.map(num),all=round(total(x)),rows=x.e.filter(r=>r[0]||r[1]||r[2]).sort((a,b)=>ORDER.indexOf(grp(a))-ORDER.indexOf(grp(b)));
+  const inc=x.i.map(num),all=round(total(x)),MIN=[4,2,5,7,4,12,2,0],rows=ORDER.flatMap(g=>{const a=x.e.filter(r=>(r[0]||r[1]||r[2])&&grp(r)===g),n=MIN[['Aloqa va internet','Transport','Naqd (Cash)','Ovqat','Rivojlanish','Market','Komunal','Boshqa'].indexOf(g)];while(a.length<n)a.push(['','','',g]);return a});
   const end=Math.max(50,2+rows.length),t=end+1,sp=round(spent(x)),cb=round(rows.reduce((a,r)=>a+num(r[2]),0));
   set('A1',ru[m]);set('B1',new Date(Date.UTC(y,m,1)),'dd.mm.yyyy');set('C1',{formula:'SUM(D1:D4)',result:all},F);
   ['Зарплата','Остатка пр.го м.а','Avans','Приход (другой)'].forEach((l,i)=>{set('D'+(i+1),inc[i]||null,F);set('E'+(i+1),l)});
   set('D5',{formula:'D1+D4+D3',result:round(income(x))},F);set('E5','Чистый пр.');
   ['Название','Месечный расход','Кеш-бэк'].forEach((h,i)=>{const c=s.getCell(2,i+1);c.value=h;c.font={bold:true,color:{argb:'FFFFFFFF'}};fill(c,'FF4F81BD')});
-  rows.forEach((r,j)=>{set('A'+(j+3),r[0]);set('B'+(j+3),r[1]?num(r[1]):null,F);set('C'+(j+3),r[2]?num(r[2]):null,F)});
+  rows.forEach((r,j)=>{set('A'+(j+3),r[0]||null);set('B'+(j+3),r[1]?num(r[1]):null,F);set('C'+(j+3),r[2]?num(r[2]):null,F)});
   fill(set('A'+t,{formula:`C1-B${t}`,result:round(all-sp)},F),'FF00B050');
   fill(set('B'+t,{formula:`SUM(B3:B${end})`,result:sp},F),'FFFFFF00');
   set('C'+t,{formula:`SUM(C3:C${end})`,result:cb},F);set('A'+(t+1),'Остатка');set('B'+(t+1),'Расход');
@@ -118,7 +118,7 @@ function book(data,debtList,y){
   for(let i=1;i<=5;i++){s.getCell('E'+i).font={bold:true};if(i<5){const c=s.getCell('D'+i);c.font={bold:true};c.border=box}}
   fill(s.getCell('D5'),'FF92D050');fill(s.getCell('E5'),'FF92D050');
   for(let n=3;n<=end;n++){const r=rows[n-3],color=r&&XC[grp(r)];for(let k=1;k<=3;k++){const c=s.getCell(n,k);c.border={bottom:{style:'thin',color:{argb:'FF95B3D7'}}};c.alignment={horizontal:k>1?'center':'left'};
-    if(color){fill(c,'FF'+color);if(color==='215967')c.font={color:{argb:'FFFFFFFF'}}}else if(n%2)fill(c,'FFDCE6F1')}}
+    if(color){fill(c,'FF'+color);}else if(n%2)fill(c,'FFDCE6F1')}}
   for(const a of ['A','B','C'])s.getCell(a+t).border=box;s.getCell('B'+t).font={color:{argb:'FFFF0000'}};fill(s.getCell('C'+t),'FFFFFF00');
   totals.push([name,t,round(all-sp),round(income(x))])});
  const s=wb.addWorksheet('Сумма');[14,18,18,18,14].forEach((w,i)=>s.getColumn(i+1).width=w);
