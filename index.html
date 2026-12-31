@@ -1,0 +1,62 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Hisob-kitob</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#eef3f1);--card:var(--tg-theme-secondary-bg-color,#fff);--ink:var(--tg-theme-text-color,#14302a);--mute:var(--tg-theme-hint-color,#6b807a);--acc:var(--tg-theme-button-color,#0f6b57);--on:var(--tg-theme-button-text-color,#fff)}
+*{box-sizing:border-box}body{margin:0;padding:12px 12px 40px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid #8884;border-radius:8px;padding:9px;min-width:0}
+button{background:var(--acc);color:var(--on);border:0}.top{display:flex;gap:8px}.top>*{flex:1}
+.left{margin:14px 0;padding:16px;border-radius:14px;background:var(--acc);color:var(--on)}.left b{display:block;font-size:32px}
+.row{display:grid;grid-template-columns:1fr 112px 72px;gap:6px;margin:6px 0;align-items:center}
+.inc{grid-template-columns:1fr 150px}h3{margin:20px 0 6px}small{color:var(--mute)}
+table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:6px 0;border-bottom:1px solid #8883}td:first-child,th:first-child{text-align:left}
+</style></head><body>
+<div class="top"><select id="y" aria-label="Yil"></select><select id="m" aria-label="Oy"></select><button id="tab">Yillik</button></div>
+<main id="v"></main><p><small id="st"></small></p>
+<script>
+const tg=window.Telegram&&Telegram.WebApp,cloud=tg&&tg.isVersionAtLeast&&tg.isVersionAtLeast('6.9')&&tg.initData?tg.CloudStorage:null;
+if(tg){tg.ready();tg.expand()}
+const M='Yanvar Fevral Mart Aprel May Iyun Iyul Avgust Sentabr Oktabr Noyabr Dekabr'.split(' ');
+const INC=['Oylik (WB)','O‘tgan oydan qoldiq','Avans (WB)','Boshqa tushum'];
+const BASE='ТР (Мне)|ТР (Азиза)|UMS (Мне)|UMS (Adajon)|UMS (Oyijon)|UMS (Азиза)|Cash 05|Cash 19|Cash 15+|Cash 19+|Cash -+|Eat (Обед)|Eat (Обед)|Eat (Tovuq)|Eat (FeedUp)|Eat (Oq-Tepa)|Eat (Safiya)|Eat (Iskandar donar)|For Revolusion (English)|For Revolusion (VISA)|For Revolusion (Workout)|For Revolusion (1Fit)|Market|Market|Market (Korzinka)|Market (Cheese day)|Market (Xitoy)|Market (Havas)|Market (Havas)|Market (Odil)|Market (Macro)|Market (Macro)|Market (Uzum)|Market (Babby market)|Studio|Studio|Долг|Долг|Keybord [MCHOSE]|Stomatolog|Internet (Uzonline)|Dorixona|UMRA|Остатка пр.го м.а|500 $|Bozor|To\'yana|Komunal'.split('|');
+const $=id=>document.getElementById(id);let d,year,mon,annual=false,timer,ticket=0,pending;
+const p=n=>String(n).padStart(2,'0');
+const fresh=m=>({i:['','','',''],e:BASE.map(n=>[n.startsWith('Cash')?n.replace(/ (\d\d|-)(\+?)$/,(a,x,q)=>' '+x+'/'+p(q?(m+1)%12+1:m+1)):n,'',''])});
+const key=(y,m)=>'h'+y+'_'+m;
+const num=s=>parseFloat(String(s).replace(/\s/g,'').replace(',','.'))||0;
+const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function get(k){return new Promise((ok,no)=>{if(cloud)cloud.getItem(k,(er,v)=>er?no(er):ok(v));else{try{ok(localStorage.getItem(k))}catch(x){no(x)}}})}
+function flush(){clearTimeout(timer);if(!pending)return;const[k,s]=pending;pending=null;
+ const done=er=>$('st').textContent=er?'Saqlanmadi: '+er:'Saqlandi';
+ if(cloud){if(s.length>4096)return done('bu oyda qator juda ko‘p');cloud.setItem(k,s,done)}else{try{localStorage.setItem(k,s);done()}catch(x){done(x)}}}
+function save(){pending=[key(year,mon),JSON.stringify(d)];clearTimeout(timer);timer=setTimeout(flush,500)}
+const spent=x=>x.e.reduce((a,r)=>a+num(r[1]),0);
+const total=x=>x.i.reduce((a,v)=>a+num(v),0);
+const income=x=>total(x)-num(x.i[1]);
+async function load(m){const s=await get(key(year,m));return s?JSON.parse(s):fresh(m)}
+function calc(){const all=total(d),s=spent(d),c=d.e.reduce((a,r)=>a+num(r[2]),0);
+ $('left').textContent=fmt(all-s);$('sum').textContent=`Byudjet: ${fmt(all)}, xarajat: ${fmt(s)}, keshbek: ${fmt(c)}`}
+function draw(){$('v').innerHTML=`<div class="left">Qoldiq (so‘m)<b id="left"></b><span id="sum"></span></div><h3>Tushum</h3>`+
+ INC.map((n,j)=>`<label class="row inc">${n}<input inputmode="decimal" data-i="${j}" value="${esc(d.i[j])}"></label>`).join('')+
+ (mon?'<button id="carry">O‘tgan oy qoldig‘ini olish</button>':'')+
+ `<h3>Xarajatlar</h3><div class="row"><small>Nomi</small><small>Summa</small><small>Keshbek</small></div>`+
+ d.e.map((r,j)=>`<div class="row">`+r.map((v,c)=>`<input ${c?'inputmode="decimal"':''} aria-label="${['Nomi','Summa','Keshbek'][c]}" data-r="${j}" data-c="${c}" value="${esc(v)}">`).join('')+`</div>`).join('')+
+ '<button id="add">Qator qo‘shish</button>';calc()}
+async function show(){flush();const t=++ticket;year=+$('y').value;mon=+$('m').value;d=null;$('v').textContent='Yuklanmoqda…';
+ $('tab').textContent=annual?'Oylik':'Yillik';
+ try{if(annual){const a=await Promise.all(M.map((_,m)=>load(m)));if(t!==ticket)return;
+   let L=0,I=0;const rows=a.map((x,m)=>{const l=total(x)-spent(x),g=income(x);L+=l;I+=g;return`<tr><td>${M[m]}</td><td>${fmt(l)}</td><td>${fmt(g)}</td></tr>`}).join('');
+   $('v').innerHTML=`<h3>${year}-yil</h3><table><tr><th>Oy</th><th>Qoldiq</th><th>Daromad</th></tr>${rows}<tr><th>Jami</th><th>${fmt(L)}</th><th>${fmt(I)}</th></tr><tr><td>O‘rtacha oyiga</td><td>${fmt(L/12)}</td><td>${fmt(I/12)}</td></tr></table>`}
+  else{const x=await load(mon);if(t!==ticket)return;d=x;draw()}
+ }catch(x){if(t===ticket)$('v').textContent='Ma’lumot o‘qilmadi. Ilovani qayta oching.'}}
+$('v').oninput=ev=>{const s=ev.target.dataset;if(!d)return;if(s.i)d.i[s.i]=ev.target.value;else d.e[s.r][s.c]=ev.target.value;calc();save()};
+$('v').onclick=async ev=>{const id=ev.target.id;if(!d)return;
+ if(id==='add'){d.e.push(['','','']);draw();save()}
+ if(id==='carry'){const t=ticket;try{const x=await load(mon-1);if(t!==ticket)return;d.i[1]=String(Math.round((total(x)-spent(x))*100)/100);draw();save()}catch(e){$('st').textContent='O‘tgan oy o‘qilmadi'}}};
+for(let y=2026;y<=2030;y++)$('y').add(new Option(y,y));
+M.forEach((n,m)=>$('m').add(new Option(n,m)));
+$('y').value=2027;$('m').value=0;
+$('y').onchange=show;$('m').onchange=()=>{annual=false;show()};$('tab').onclick=()=>{annual=!annual;show()};
+addEventListener('pagehide',flush);show();
+</script></body></html>
