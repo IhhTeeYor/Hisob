@@ -95,7 +95,7 @@ function apply(){if(!inc||!d)return;d.seen=d.seen||[];if(d.seen.includes(inc.id)
  inc.a.forEach(([n,v,g])=>add(g,n,v));d.seen=[...d.seen,inc.id].slice(-30);save();flush();alert('Hisobga qo‘shildi')}
 addEventListener('pagehide',()=>{flush();if(debts)putDebt()});show().then(apply);
 // Cloudflare Worker manzilingizni shu yerga yozing
-const WORKER='https://WORKER_MANZILI.workers.dev';
+const WORKER='https://summer-sunset-197a.ihhteeshka13.workers.dev';
 function book(data,debtList,y){
  const wb=new ExcelJS.Workbook(),ru='Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь'.split(' '),F='#,##0.00';
  const fill=(c,a)=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:a}}};
