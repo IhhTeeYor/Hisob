@@ -54,7 +54,7 @@ function get(k){return new Promise((ok,no)=>{if(cloud)cloud.getItem(k,(er,v)=>er
 function flush(){clearTimeout(timer);if(!pending)return;const[k,s]=pending;pending=null;
  const done=er=>$('st').textContent=er?'Saqlanmadi: '+er:'Saqlandi';
  if(cloud){if(s.length>4096)return done('bu oyda qator juda ko‘p');cloud.setItem(k,s,done)}else{try{localStorage.setItem(k,s);done()}catch(x){done(x)}}}
-function save(){pending=[key(year,mon),JSON.stringify(d)];clearTimeout(timer);timer=setTimeout(flush,500)}
+function save(){pending=[key(year,mon),JSON.stringify(d)];clearTimeout(timer);timer=setTimeout(()=>{flush();pushShare()},500)}
 const spent=x=>x.e.reduce((a,r)=>a+num(r[1]),0);
 const total=x=>x.i.reduce((a,v)=>a+num(v),0);
 const income=x=>total(x)-num(x.i[1]);
@@ -113,8 +113,8 @@ function drawDebt(){if(!debts){$('debt').innerHTML='<small>Qarzlar o‘qilmadi. 
 function putDebt(){clearTimeout(dt);const s=JSON.stringify(debts),done=er=>$('st').textContent=er?'Saqlanmadi: '+er:'Saqlandi';
  if(cloud){if(s.length>4096)return done('qarzlar juda ko‘p');cloud.setItem('debts',s,done)}else{try{localStorage.setItem('debts',s);done()}catch(x){done(x)}}}
 $('debt').oninput=ev=>{const q=ev.target.dataset;if(!q.q)return;debts[q.q][q.f]=ev.target.value;if(d&&!annual)calc();clearTimeout(dt);dt=setTimeout(putDebt,500)};
-$('debt').onclick=ev=>{const b=ev.target;if(b.dataset.type){dtype=b.dataset.type;drawDebt();return}if(b.id==='debtAdd')debts.push(['','','',dtype,today(),'']);else if(b.dataset.back!==undefined)debts[b.dataset.back][5]=today();else if(b.dataset.rm!==undefined){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Yana bosing';return}debts.splice(b.dataset.rm,1)}else return;putDebt();drawDebt();if(d)calc()};
-get('debts').then(v=>{debts=v?JSON.parse(v):[];drawDebt();if(annual)show();else if(d)calc()}).catch(()=>drawDebt());
+$('debt').onclick=ev=>{const b=ev.target;if(b.dataset.type){dtype=b.dataset.type;drawDebt();return}if(b.id==='debtAdd')debts.push(['','','',dtype,today(),'']);else if(b.dataset.back!==undefined)debts[b.dataset.back][5]=today();else if(b.dataset.rm!==undefined){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Yana bosing';return}debts.splice(b.dataset.rm,1)}else return;putDebt();drawDebt();if(d)calc();pushShare()};
+get('debts').then(v=>{debts=v?JSON.parse(v):[];drawDebt();if(annual)show();else if(d)calc();paintShare()}).catch(()=>drawDebt());
 function calc(){extra();chart();CATS.forEach((k,n)=>{const el=$('s'+n);if(el)el.textContent=fmt(d.e.reduce((a,r)=>a+(grp(r)===k?num(r[1]):0),0))});const all=total(d),s=spent(d),c=d.e.reduce((a,r)=>a+num(r[2]),0);
  $('left').textContent=fmt(all-s+debtAdj(debts,year,mon));$('in').textContent=fmt(income(d));$('out').textContent=fmt(s);$('sum').textContent='Keshbek: '+fmt(c)}
 let tab='home';
@@ -125,6 +125,7 @@ function draw(){d.e.forEach(r=>{r[3]=grp(r)});const stat=(c,t,id,more='')=>`<div
 $('v').innerHTML=`<div class="stats" data-p="home exp">${stat('','Balans','left','<span id="qz"></span><span id="day"></span>')}${stat('g','Daromad','in')}${stat('r','Xarajat','out','<span id="sum"></span>')}</div>`+
 card('home',`<h3>Xarajatlar xaritasi</h3><div id="chart" class="map"></div><div id="tip"></div><div id="legend"></div>`)+
 card('home',`<h3>Xulosa</h3><div id="insight"></div>`)+
+card('home',`<h3>Ma’lumotni ulashish</h3><label class="row inc"><input type="checkbox" id="share" style="width:auto"><span>Botga ulashish</span></label><small id="shareSt"></small>`)+
 card('home',`<h3>Tushum</h3>`+INC.map((n,j)=>`<label class="row inc">${n}<input inputmode="decimal" data-i="${j}" value="${esc(d.i[j])}"></label>`).join('')+(mon?'<button id="carry">O‘tgan oy qoldig‘ini olish</button>':''))+
 card('home',`<h3>O‘tgan oyga nisbatan</h3><div id="cmp"></div>`)+
 card('exp',`<h3>Tez qo‘shish</h3><div class="quick"><input id="qa" inputmode="decimal" placeholder="Summa"><select id="qg" aria-label="Bo‘lim">${CATS.map(k=>`<option value="${k}">${k}</option>`).join('')}</select><input id="qn" placeholder="Nomi (ixtiyoriy)"><button id="quick">Qo‘shish</button></div>`)+
@@ -158,6 +159,12 @@ if(inc){$('y').value=inc.y;$('m').value=inc.m}
 function apply(){if(!inc||!d)return;d.seen=d.seen||[];if(d.seen.includes(inc.id)){$('st').textContent='Bu xarajat avval qo‘shilgan';return}
  inc.a.forEach(([n,v,g])=>add(g,n,v));d.seen=[...d.seen,inc.id].slice(-30);save();flush();alert(word('Hisobga qo‘shildi'))}
 const DICT={};`
+Ma’lumotni ulashish|Доступ для бота|Share with bot
+Botga ulashish|Поделиться с ботом|Share with bot
+Yoqilgan|Включено|On
+O‘chiq. Yoqsangiz, bot egasi daromad, xarajat va qarzlaringizni ko‘ra oladi.|Выключено. Если включите, владелец бота увидит ваш доход, расходы и долги.|Off. If you turn it on, the bot owner can see your income, expenses and debts.
+Yuborilmadi, internetni tekshiring|Не отправлено, проверьте интернет|Not sent, check your connection
+Yuborilmadi, keyinroq qayta urinadi|Не отправлено, попробуем позже|Not sent, will retry later
 Xulosa|Сводка|Summary
 Menga qaytarishi kerak|Мне должны вернуть|Owed to me
 Men qaytarishim kerak|Я должен вернуть|I owe
@@ -266,7 +273,7 @@ Fayl tayyorlanmoqda…|Готовим файл…|Preparing the file…
 Excel fayl bot chatiga yuborildi.|Excel-файл отправлен в чат с ботом.|The Excel file was sent to the bot chat.
 Ilovani Telegramdagi bot ichidan oching.|Откройте приложение через бота в Telegram.|Open the app from the bot in Telegram.
 Yuborilmadi. Internet va Worker manzilini tekshiring.|Не отправлено. Проверьте интернет и адрес Worker.|Not sent. Check the connection and Worker address.`.trim().split('\n').forEach(l=>{const[u,r,e]=l.split('|');DICT[u]={ru:r,en:e}});
-const RULES=[[/^Qarz: (.+)$/,'Долги: $1','Debts: $1'],[/^Qaytarilgan: (.+)$/,'Возвращён: $1','Returned: $1'],[/^(\d{4})-yilga (\d+) oyni yozish$/,'Записать $2 мес. в $1 год','Write $2 months into $1'],[/^Kuniga (.+) sarflash mumkin \((\d+) kun\)$/,'Можно тратить $1 в день ($2 дн.)','You can spend $1 a day ($2 days)'],[/^(.+): qator qo‘shish$/,'$1: добавить строку','$1: add row'],[/^Keshbek: (.+)$/,'Кешбэк: $1','Cashback: $1'],[/^▲ (.+) ko‘p$/,'▲ на $1 больше','▲ $1 more'],[/^▼ (.+) kam$/,'▼ на $1 меньше','▼ $1 less'],[/^(\d{4})-yil$/,'$1 год','Year $1'],[/^Qo‘shildi: (.+)$/,'Добавлено: $1','Added: $1'],[/^Saqlanmadi: (.+)$/,'Не сохранено: $1','Not saved: $1'],[/^Yuborilmadi: (.+)$/,'Не отправлено: $1','Not sent: $1']];
+const RULES=[[/^Yoqilgan, oxirgi yuborilgan: (.+)$/,'Включено, последняя отправка: $1','On, last sent: $1'],[/^Qarz: (.+)$/,'Долги: $1','Debts: $1'],[/^Qaytarilgan: (.+)$/,'Возвращён: $1','Returned: $1'],[/^(\d{4})-yilga (\d+) oyni yozish$/,'Записать $2 мес. в $1 год','Write $2 months into $1'],[/^Kuniga (.+) sarflash mumkin \((\d+) kun\)$/,'Можно тратить $1 в день ($2 дн.)','You can spend $1 a day ($2 days)'],[/^(.+): qator qo‘shish$/,'$1: добавить строку','$1: add row'],[/^Keshbek: (.+)$/,'Кешбэк: $1','Cashback: $1'],[/^▲ (.+) ko‘p$/,'▲ на $1 больше','▲ $1 more'],[/^▼ (.+) kam$/,'▼ на $1 меньше','▼ $1 less'],[/^(\d{4})-yil$/,'$1 год','Year $1'],[/^Qo‘shildi: (.+)$/,'Добавлено: $1','Added: $1'],[/^Saqlanmadi: (.+)$/,'Не сохранено: $1','Not saved: $1'],[/^Yuborilmadi: (.+)$/,'Не отправлено: $1','Not sent: $1']];
 let lang='uz';
 try{lang=localStorage.getItem('lang')||''}catch(e){lang=''}
 if(!lang){const c=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.language_code;lang=['ru','en'].includes(c)?c:'uz'}
@@ -301,6 +308,22 @@ $('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;$('st').tex
   else{pend={y:year,months};$('imp').textContent=`${year}-yilga ${c} oyni yozish`;$('st').textContent='Shu oylardagi eski ma’lumot almashadi. Tasdiqlash uchun tugmani bosing.'}}
  catch(e){$('st').textContent='Faylni o‘qib bo‘lmadi. .xlsx fayl tanlang.'}
  $('file').value=''};
+let shareOn=false;
+async function pushShare(){if(!shareOn||!(tg&&tg.initData))return;
+ try{const months=await Promise.all(M.map((_,m)=>load(m,year)));
+  const f=new FormData();f.append('initData',tg.initData);f.append('action','update');
+  f.append('payload',JSON.stringify({year,months,debts:debts||[]}));
+  const r=await fetch(WORKER+'/share',{method:'POST',body:f});
+  const st=$('shareSt');if(st)st.textContent=r.ok?'Yoqilgan, oxirgi yuborilgan: '+new Date().toLocaleTimeString():'Yuborilmadi, keyinroq qayta urinadi';
+ }catch(e){const st=$('shareSt');if(st)st.textContent='Yuborilmadi, internetni tekshiring'}}
+async function shareOff(){if(!(tg&&tg.initData))return;const f=new FormData();f.append('initData',tg.initData);f.append('action','delete');
+ try{await fetch(WORKER+'/share',{method:'POST',body:f})}catch(e){}}
+function paintShare(){const b=$('share');if(!b)return;b.checked=shareOn;$('shareSt').textContent=shareOn?'Yoqilgan':'O‘chiq. Yoqsangiz, bot egasi daromad, xarajat va qarzlaringizni ko‘ra oladi.'}
+$('v').addEventListener('change',ev=>{if(ev.target.id!=='share')return;
+ if(ev.target.checked){if(!confirm('Yoqsangiz, bot egasi SIZNING daromad, xarajat va qarzlaringizni to‘liq ko‘ra oladi. Istalgan payt shu tugmani o‘chirib, serverdagi nusxani o‘chira olasiz. Davom etasizmi?')){ev.target.checked=false;return}
+  shareOn=true;try{localStorage.setItem('share','1')}catch(e){}paintShare();pushShare()}
+ else{shareOn=false;try{localStorage.setItem('share','0')}catch(e){}paintShare();shareOff()}});
+try{shareOn=localStorage.getItem('share')==='1'}catch(e){}
 let theme;try{theme=localStorage.getItem('theme')}catch(e){}
 theme=theme||(tg&&tg.initData?tg.colorScheme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const paintTheme=()=>{document.documentElement.dataset.theme=theme;$('theme').innerHTML=svg(theme==='dark'?'M12 8a4 4 0 1 0 .01 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19':'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z')};
