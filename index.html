@@ -201,7 +201,7 @@ card('home',`<h3>Tushum</h3>`+INC.map((n,j)=>`<label class="row inc">${n}<input 
 card('home',`<h3>O‘tgan oyga nisbatan</h3><div id="cmp"></div>`)+
 card('exp',`<h3>Tez qo‘shish</h3><div class="quick"><input id="qa" inputmode="decimal" placeholder="Summa"><select id="qg" aria-label="Bo‘lim">${CATS.map(k=>`<option value="${k}">${k}</option>`).join('')}</select><input id="qn" placeholder="Nomi (ixtiyoriy)"><button id="quick">Qo‘shish</button></div>`)+
 card('exp',`<h3>Xarajatlar</h3>${mon?'<button id="copy">O‘tgan oy ro‘yxatini ko‘chirish</button>':''}`)+
- CATS.map((k,n)=>{return card('exp',`<h3 class="cat"><span>${ic(k)}${k}</span><span id="s${n}"></span></h3><div class="row"><small>Nomi</small><small>Summa</small><small>Keshbek</small><span></span></div>`+d.e.map((r,j)=>grp(r)!==k?'':`<div class="row">`+r.slice(0,3).map((v,c)=>`<input ${c?'inputmode="decimal"':''} aria-label="${['Nomi','Summa','Keshbek'][c]}" data-r="${j}" data-c="${c}" value="${esc(v)}">`).join('')+`<button class="del" data-del="${j}" aria-label="Qatorni o‘chirish">×</button></div>`).join('')+`<button data-add="${n}">${k}: qator qo‘shish</button>`)}).join('');view();calc();paintShare()}
+ CATS.map((k,n)=>{return card('exp',`<h3 class="cat"><span>${ic(k)}${k}</span><span id="s${n}"></span></h3><div class="row"><small>Nomi</small><small>Summa</small><small>Keshbek</small><span></span></div>`+d.e.map((r,j)=>grp(r)!==k?'':`<div class="row">`+r.slice(0,3).map((v,c)=>`<input ${c?'inputmode="decimal"':''} aria-label="${word(['Nomi','Summa','Keshbek'][c])}" data-r="${j}" data-c="${c}" value="${esc(c?v:word(v))}">`).join('')+`<button class="del" data-del="${j}" aria-label="Qatorni o‘chirish">×</button></div>`).join('')+`<button data-add="${n}">${k}: qator qo‘shish</button>`)}).join('');view();calc();paintShare()}
 async function show(){flush();const t=++ticket;year=+$('y').value;mon=+$('m').value;d=null;$('v').textContent='Yuklanmoqda…';
  view();
  try{if(annual){const a=await Promise.all(M.map((_,m)=>load(m)));if(t!==ticket)return;
@@ -231,6 +231,27 @@ if(inc){$('y').value=inc.y;$('m').value=inc.m}
 function apply(){if(!inc||!d)return;d.seen=d.seen||[];if(d.seen.includes(inc.id)){$('st').textContent='Bu xarajat avval qo‘shilgan';return}
  inc.a.forEach(([n,v,g])=>add(g,n,v));d.seen=[...d.seen,inc.id].slice(-30);save();flush();alert(word('Hisobga qo‘shildi'))}
 const DICT={};`
+Bozor|Рынок|Bazaar
+Tushlik|Обед|Lunch
+Kafe|Кафе|Cafe
+Naqd pul|Наличные|Cash
+Telefon|Телефон|Phone
+Internet|Интернет|Internet
+Elektr|Электричество|Electricity
+Gaz|Газ|Gas
+Suv|Вода|Water
+Chiqindi|Вывоз мусора|Waste
+Taksi|Такси|Taxi
+O‘quv kursi|Курсы|Courses
+Sport|Спорт|Sport
+Kitob|Книги|Books
+Dorixona|Аптека|Pharmacy
+Shifokor|Врач|Doctor
+Kiyim|Одежда|Clothes
+Qarz|Долг|Debt
+Sovg‘a|Подарок|Gift
+Ehson|Пожертвование|Donation
+Jamg‘arma|Накопления|Savings
 Ma’lumotni ulashish|Доступ для бота|Share with bot
 Botga ulashish|Поделиться с ботом|Share with bot
 Yoqilgan|Включено|On
@@ -365,7 +386,7 @@ function put(o,p){const v=o[p];let m=seen.get(o);if(!m||m.out!==v)m={src:v};m.ou
 function translate(){const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode())if(!['SCRIPT','STYLE'].includes(n.parentNode.nodeName))put(n,'nodeValue');
  document.querySelectorAll('[placeholder]').forEach(e=>put(e,'placeholder'))}
 new MutationObserver(translate).observe(document.body,{subtree:true,childList:true,characterData:true});
-$('lang').value=lang;$('lang').onchange=()=>{lang=$('lang').value;try{localStorage.setItem('lang',lang)}catch(e){}document.documentElement.lang=lang;translate()};translate();
+$('lang').value=lang;$('lang').onchange=()=>{lang=$('lang').value;try{localStorage.setItem('lang',lang)}catch(e){}document.documentElement.lang=lang;translate();if(d&&!annual)draw()};translate();
 function parseBook(wb){const out={};
  wb.SheetNames.forEach(name=>{const h=name.match(/^01\.(\d\d)\.\d{4}$/);if(!h||+h[1]<1||+h[1]>12)return;const ws=wb.Sheets[name];
   const val=a=>ws[a]&&ws[a].t!=='e'&&ws[a].v!=null?ws[a].v:'';
