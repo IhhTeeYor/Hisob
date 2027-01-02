@@ -55,6 +55,7 @@ nav::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(
 /* silliq kecha-kunduz almashuvi */
 html.smooth body,html.smooth header,html.smooth .card,html.smooth input,html.smooth select,html.smooth .tile{transition:background-color .5s ease,color .5s ease,border-color .5s ease,box-shadow .5s ease}
 html.smooth body::after{transition:opacity .6s ease}
+.kimrow{display:flex;gap:6px;align-items:center}.kimrow input{flex:1}.pickc{flex:none;width:38px;padding:8px 0;font-size:16px;line-height:1;background:var(--soft)}
 .phist{display:flex;flex-wrap:wrap;gap:4px}.pchip{font-size:11px;background:var(--soft);color:var(--acc);border-radius:999px;padding:2px 8px;display:inline-flex;align-items:center;gap:4px}.pchip button{background:transparent;border:0;color:inherit;padding:0;font-size:12px;line-height:1}.payrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.payrow input{flex:1;min-width:90px}.payrow small{color:var(--mute);white-space:nowrap}.done{color:var(--green)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -144,6 +145,7 @@ function extra(){const q0=debtAdj(debts,year,mon),left=total(d)-spent(d)+q0;insi
  const sum=(x,k)=>x?x.e.reduce((a,r)=>a+(grp(r)===k?num(r[1]):0),0):0;
  $('cmp').innerHTML=CATS.map(k=>{const a=sum(d,k),b=sum(prev,k),q=a-b;return a||b?`<div class="pay">${ic(k)}${k}<small>${q>0?'▲ '+fmt(q)+' ko‘p':q<0?'▼ '+fmt(-q)+' kam':'o‘zgarmagan'}</small></div>`:''}).join('')||'<small>Taqqoslash uchun summa hali yo‘q.</small>'}
 let dtype='0';
+const HAS_CONTACTS=!!(navigator.contacts&&navigator.contacts.select);
 // sana tanlash: tizim taqvimi o‘rniga ilova uslubidagi taqvim
 const dmy=s=>{const k=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return k?`${k[3]}.${k[2]}.${k[1]}`:''};
 const iso=(y,m,n)=>{const t=new Date(y,m,n);return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate())};
@@ -176,17 +178,19 @@ addEventListener('scroll',calPlace,{passive:true});addEventListener('resize',cal
 function setDebt(j,f,v){debts[j][f]=v;if(d&&!annual)calc();clearTimeout(dt);dt=setTimeout(putDebt,500)}
 function addPayment(j,amt){amt=Math.round(amt*100)/100;if(amt<=0)return;const r=debts[j];r[6]=r[6]||[];r[6].push({a:String(amt),d:today()});if(remain(r)<=0)r[5]=today();putDebt();drawDebt();if(d)calc();pushShare()}
 function drawDebt(){calClose();if(!debts){$('debt').innerHTML='<small>Qarzlar o‘qilmadi. Ilovani qayta oching.</small>';return}
- const list=debts.map((r,j)=>(r[3]||'0')!==dtype?'':`<div class="debt"><input placeholder="Kim" data-q="${j}" data-f="0" value="${esc(r[0])}"><input placeholder="Summa" inputmode="decimal" data-q="${j}" data-f="1" value="${esc(r[1])}">${dateBtn(j,4,'Berilgan sana')}${dateBtn(j,2,'Qaytarish muddati')}<div class="phist">${(r[6]||[]).map((pp,pi)=>`<span class="pchip">${esc(pp.d)}: ${fmt(num(pp.a))}<button data-pdel="${j}:${pi}" aria-label="To‘lovni o‘chirish">×</button></span>`).join('')}</div>${num(r[1])>0&&remain(r)<=0?`<small class="done">✅ To‘liq yopilgan${r[5]?': '+esc(r[5]):''}</small>`:`<div class="payrow"><input placeholder="To‘lov summasi" inputmode="decimal" data-pay="${j}"><button data-paynow="${j}">To‘lov qo‘shish</button><button data-payfull="${j}">Qoldig‘ini to‘lash</button><small>Qoldiq: ${fmt(remain(r))}</small></div>`}<button class="del" data-rm="${j}">O‘chirish</button></div>`).join('');
- $('debt').innerHTML=`<div class="seg"><button data-type="0" class="${dtype==='0'?'on':''}">Qarz berish</button><button data-type="1" class="${dtype==='1'?'on':''}">Qarz olish</button><button id="debtAdd" class="add">+ Qarz qo‘shish</button></div>`+(list||'<div class="empty">Bu yerda hozircha qarz yo‘q.</div>')}
+ const list=debts.map((r,j)=>(r[3]||'0')!==dtype?'':`<div class="debt"><span class="kimrow"><input placeholder="Kim" list="names" data-q="${j}" data-f="0" value="${esc(r[0])}">${HAS_CONTACTS?`<button type="button" class="pickc" data-pick="${j}" aria-label="${word('Kontaktdan tanlash')}">📇</button>`:''}</span><input placeholder="Summa" inputmode="decimal" data-q="${j}" data-f="1" value="${esc(r[1])}">${dateBtn(j,4,'Berilgan sana')}${dateBtn(j,2,'Qaytarish muddati')}<div class="phist">${(r[6]||[]).map((pp,pi)=>`<span class="pchip">${esc(pp.d)}: ${fmt(num(pp.a))}<button data-pdel="${j}:${pi}" aria-label="To‘lovni o‘chirish">×</button></span>`).join('')}</div>${num(r[1])>0&&remain(r)<=0?`<small class="done">✅ To‘liq yopilgan${r[5]?': '+esc(r[5]):''}</small>`:`<div class="payrow"><input placeholder="To‘lov summasi" inputmode="decimal" data-pay="${j}"><button data-paynow="${j}">To‘lov qo‘shish</button><button data-payfull="${j}">Qoldig‘ini to‘lash</button><small>Qoldiq: ${fmt(remain(r))}</small></div>`}<button class="del" data-rm="${j}">O‘chirish</button></div>`).join('');
+ const names=[...new Set(debts.map(r=>r[0]).filter(Boolean))];
+ $('debt').innerHTML=`<datalist id="names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div class="seg"><button data-type="0" class="${dtype==='0'?'on':''}">Qarz berish</button><button data-type="1" class="${dtype==='1'?'on':''}">Qarz olish</button><button id="debtAdd" class="add">+ Qarz qo‘shish</button></div>`+(list||'<div class="empty">Bu yerda hozircha qarz yo‘q.</div>')}
 function putDebt(){clearTimeout(dt);const s=JSON.stringify(debts),done=er=>$('st').textContent=er?'Saqlanmadi: '+er:'Saqlandi';
  if(cloud){if(s.length>4096)return done('qarzlar juda ko‘p');cloud.setItem('debts',s,done)}else{try{localStorage.setItem('debts',s);done()}catch(x){done(x)}}}
 $('debt').oninput=ev=>{const q=ev.target.dataset;if(!q.q)return;setDebt(q.q,q.f,ev.target.value)};
 $('debt').onclick=ev=>{const b=ev.target,db=b.closest('.date');if(db){calOpen(db);return}if(b.dataset.type){dtype=b.dataset.type;drawDebt();return}if(b.id==='debtAdd')debts.push(['','','',dtype,today(),'',[]]);
+ else if(b.dataset.pick!==undefined){navigator.contacts.select(['name','tel'],{multiple:false}).then(c=>{const p=c&&c[0];if(!p)return;const nm=(p.name&&p.name[0])||(p.tel&&p.tel[0])||'';if(!nm)return;debts[b.dataset.pick][0]=nm;drawDebt();putDebt();if(d)calc();pushShare()}).catch(()=>{});return}
  else if(b.dataset.paynow!==undefined){const j=b.dataset.paynow,box=b.closest('.debt'),inp=box.querySelector('[data-pay]'),amt=Math.min(remain(debts[j]),num(inp.value));if(amt<=0)return;addPayment(j,amt);return}
  else if(b.dataset.payfull!==undefined){addPayment(b.dataset.payfull,remain(debts[b.dataset.payfull]));return}
  else if(b.dataset.pdel!==undefined){const[j,pi]=b.dataset.pdel.split(':');debts[j][6].splice(+pi,1);if(remain(debts[j])>0)debts[j][5]='';putDebt();drawDebt();if(d)calc();pushShare();return}
  else if(b.dataset.rm!==undefined){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Yana bosing';return}debts.splice(b.dataset.rm,1)}else return;putDebt();drawDebt();if(d)calc();pushShare()};
-get('debts').then(v=>{debts=(v?JSON.parse(v):[]).map(r=>{if(!r[6])r[6]=r[5]&&num(r[1])>0?[{a:r[1],d:r[5]}]:[];return r});drawDebt();if(annual)show();else if(d)calc();paintShare()}).catch(()=>drawDebt());
+const debtsReady=get('debts').then(v=>{debts=(v?JSON.parse(v):[]).map(r=>{if(!r[6])r[6]=r[5]&&num(r[1])>0?[{a:r[1],d:r[5]}]:[];return r});drawDebt();if(annual)show();else if(d)calc();paintShare()}).catch(()=>{debts=debts||[];drawDebt()});
 function calc(){extra();chart();CATS.forEach((k,n)=>{const el=$('s'+n);if(el)el.textContent=fmt(d.e.reduce((a,r)=>a+(grp(r)===k?num(r[1]):0),0))});const all=total(d),s=spent(d)+lentNet(debts,year,mon),c=d.e.reduce((a,r)=>a+num(r[2]),0);
  $('left').textContent=fmt(all-s+borrowedNet(debts,year,mon));$('in').textContent=fmt(income(d));$('out').textContent=fmt(s);$('sum').textContent='Keshbek: '+fmt(c)}
 let tab='home';
@@ -229,9 +233,11 @@ $('y').onchange=show;$('m').onchange=()=>{if(annual){annual=false;tab='home'}sho
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$(t==='debt'?'debt':'v').animate([{opacity:0,transform:`translateX(${dir*24}px)`},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.3,.8,.25,1)'})};
 let inc=null;try{inc=JSON.parse(new URLSearchParams(location.search).get('add'))}catch(e){}
 if(inc){$('y').value=inc.y;$('m').value=inc.m}
-function apply(){if(!inc||!d)return;d.seen=d.seen||[];if(d.seen.includes(inc.id)){$('st').textContent='Bu xarajat avval qo‘shilgan';return}
- inc.a.forEach(([n,v,g])=>add(g,n,v));d.seen=[...d.seen,inc.id].slice(-30);save();flush();alert(word('Hisobga qo‘shildi'))}
+async function apply(){if(!inc)return;await debtsReady;if(!d)return;d.seen=d.seen||[];if(d.seen.includes(inc.id)){$('st').textContent=word('Bu xarajat avval qo‘shilgan');return}
+ inc.a.forEach(([n,v,g,ty])=>{if(ty==='lent'||ty==='borrowed'){debts.push([n||'?',String(v),'',ty==='borrowed'?'1':'0',today(),'',[]])}else add(g,n,v)});
+ d.seen=[...d.seen,inc.id].slice(-30);save();flush();putDebt();drawDebt();if(!annual)calc();alert(word('Hisobga qo‘shildi'))}
 const DICT={};`
+Kontaktdan tanlash|Выбрать из контактов|Pick from contacts
 To‘lov qo‘shish|Добавить платёж|Add payment
 Qoldig‘ini to‘lash|Погасить остаток|Pay remainder
 Qoldiq|Остаток|Remaining
