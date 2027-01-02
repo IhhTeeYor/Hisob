@@ -34,18 +34,7 @@ button{border-radius:999px;box-shadow:inset 0 1px 0 #fff6}nav{background:#788196
 .cell{box-shadow:none;border-radius:0}.tl{border-radius:16px;box-shadow:inset 0 1px 1px #fff8,inset 0 -8px 16px #0000001f}
 /* bir xil ochiluvchi ro‘yxatlar */
 select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%237b8794' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
-/* ro‘yxat oynasi ham ilova uslubida; eski brauzer va iPhone’da tizim oynasi qoladi */
-@supports (appearance:base-select){
-select,::picker(select){appearance:base-select}
-select{align-items:center;min-height:38px}select::picker-icon{display:none}
-::picker(select){margin:6px 0;padding:6px;max-height:min(340px,60vh);overflow-y:auto;color:var(--ink);background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 32px #0b1a3340;scrollbar-width:thin;opacity:0;transform:translateY(-6px);transition:opacity .18s ease,transform .18s ease,overlay .18s allow-discrete,display .18s allow-discrete}
-::picker(select):popover-open{opacity:1;transform:none}
-@starting-style{::picker(select):popover-open{opacity:0;transform:translateY(-6px)}}
-option{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:8px 12px;border-radius:12px;background:transparent;cursor:pointer}
-option:hover,option:focus-visible{background:#7881961f;outline:0}
-option:checked{background:var(--soft);color:var(--acc);font-weight:600}
-option::checkmark{order:1}
-}
+/* eski: appearance:base-select ayrim Android telefonlarda select va atrofidagi tugmalarni bosilmas qilib qo‘yayotgani aniqlandi, shu sabab olib tashlandi */
 .bar0>select,#theme{height:40px}#theme{width:40px;padding:0;align-items:center;justify-content:center}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .share{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}#share{width:20px;height:20px;margin:0;flex:none;accent-color:var(--acc)}
@@ -62,10 +51,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 /* yorliqlar: belgi tanlangan bo‘limga sirpanib o‘tadi */
 nav{position:relative}nav button{position:relative;transition:color .25s ease}nav button.on{background:transparent;box-shadow:none}
 nav::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 20px)/4);border-radius:999px;background:var(--glass);box-shadow:var(--shade);transform:translateX(calc(var(--i,0)*(100% + 4px)));transition:transform .34s cubic-bezier(.3,.8,.25,1)}
-@media (prefers-reduced-motion:reduce){*,::before,::after,::picker(select){transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,::before,::after{transition:none!important}}
 /* silliq kecha-kunduz almashuvi */
 html.smooth body,html.smooth header,html.smooth .card,html.smooth input,html.smooth select,html.smooth .tile{transition:background-color .5s ease,color .5s ease,border-color .5s ease,box-shadow .5s ease}
 html.smooth body::after{transition:opacity .6s ease}
+.phist{display:flex;flex-wrap:wrap;gap:4px}.pchip{font-size:11px;background:var(--soft);color:var(--acc);border-radius:999px;padding:2px 8px;display:inline-flex;align-items:center;gap:4px}.pchip button{background:transparent;border:0;color:inherit;padding:0;font-size:12px;line-height:1}.payrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.payrow input{flex:1;min-width:90px}.payrow small{color:var(--mute);white-space:nowrap}.done{color:var(--green)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script></head><body>
@@ -133,15 +123,21 @@ function add(g,name,v){const r=d.e.find(r=>grp(r)===g&&r[0].trim().toLowerCase()
 let prev=null,debts=null,dt;
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate())};
 // qarz: berilganda balansdan ayiriladi, qaytganda qo‘shiladi (olingan qarz teskari)
-const debtAdj=(list,y,m)=>{const k=y+'-'+p(m+1);return(list||[]).reduce((a,r)=>{const v=(r[3]=='1'?1:-1)*num(r[1]);return a+(String(r[4]||'').startsWith(k)?v:0)-(r[4]&&String(r[5]||'').startsWith(k)?v:0)},0)};
+const paid=r=>(r[6]||[]).reduce((a,p)=>a+num(p.a),0);
+const remain=r=>Math.max(0,Math.round((num(r[1])-paid(r))*100)/100);
+const netOf=(list,y,m,want)=>{const k=y+'-'+p(m+1);return(list||[]).filter(r=>(r[3]=='1'?1:0)===want).reduce((a,r)=>{const amt=num(r[1]);let t=String(r[4]||'').startsWith(k)?amt:0;(r[6]||[]).forEach(pay=>{if(String(pay.d||'').startsWith(k))t-=num(pay.a)});return a+t},0)};
+const lentNet=(list,y,m)=>netOf(list,y,m,0);
+const borrowedNet=(list,y,m)=>netOf(list,y,m,1);
+const debtAdj=(list,y,m)=>borrowedNet(list,y,m)-lentNet(list,y,m);
 function insight(left){const line=(t,v,c='')=>`<div class="pay ${c}"><span>${t}</span><small><b>${v}</b></small></div>`,open=(debts||[]).filter(r=>!r[5]&&num(r[1])>0),sumOf=t=>open.filter(r=>(r[3]=='1')===t).reduce((a,r)=>a+num(r[1]),0);
  let h=line('Menga qaytarishi kerak',fmt(sumOf(false)))+line('Men qaytarishim kerak',fmt(sumOf(true)));
  open.forEach(r=>{if(!r[2])return;const n=Math.round((Date.parse(r[2])-Date.parse(today()))/864e5);if(n<=3)h+=line(n<0?'Muddati o‘tgan qarz':'Muddati yaqin qarz',esc(r[0]||'Qarz')+', '+fmt(num(r[1]))+' ('+esc(r[2])+')','warn')});
- const top=d.e.filter(r=>num(r[1])>0).sort((a,b)=>num(b[1])-num(a[1])).slice(0,3);
- if(top.length)h+='<h3 class="sub">Eng katta 3 xarajat</h3>'+top.map(r=>line(esc(r[0]||grp(r)),fmt(num(r[1])))).join('');
+ const ym=year+'-'+p(mon+1),debtTop=(debts||[]).filter(r=>r[3]!='1'&&String(r[4]||'').startsWith(ym)&&num(r[1])>0).map(r=>({n:'Qarz berildi: '+(r[0]||'?'),v:num(r[1])}));
+ const top=[...d.e.map(r=>({n:r[0]||grp(r),v:num(r[1])})),...debtTop].filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,3);
+ if(top.length)h+='<h3 class="sub">Eng katta 3 xarajat</h3>'+top.map(x=>line(esc(x.n),fmt(x.v))).join('');
  const all=total(d),now=new Date();if(all>0)h+=line('Tejash foizi',Math.round(left/all*100)+'%');
  if(all>0&&year===now.getFullYear()&&mon===now.getMonth()){const day=now.getDate(),dim=new Date(year,mon+1,0).getDate();
-  h+=day<4?line('Oy oxiri prognozi','4-kundan chiqadi'):line('Oy oxiri prognozi',fmt(Math.round(left-spent(d)/day*(dim-day))))}
+  h+=day<4?line('Oy oxiri prognozi','4-kundan chiqadi'):line('Oy oxiri prognozi',fmt(Math.round(left-(spent(d)+lentNet(debts,year,mon))/day*(dim-day))))}
  $('insight').innerHTML=h}
 function extra(){const q0=debtAdj(debts,year,mon),left=total(d)-spent(d)+q0;insight(left);$('qz').textContent=q0?'Qarz: '+(q0>0?'+':'')+fmt(q0):'';const now=new Date(),dim=new Date(year,mon+1,0).getDate(),diff=(year-now.getFullYear())*12+mon-now.getMonth(),days=diff===0?dim-now.getDate()+1:diff>0?dim:0;
  $('day').textContent=days&&total(d)?(left>0?`Kuniga ${fmt(Math.floor(left/days))} sarflash mumkin (${days} kun)`:'Byudjet tugadi'):'';
@@ -178,16 +174,21 @@ cal.onkeydown=ev=>{const k=ev.key;if(k==='Escape'){ev.preventDefault();calClose(
 document.addEventListener('pointerdown',ev=>{if(calBtn&&!cal.contains(ev.target)&&!calBtn.contains(ev.target))calClose()});
 addEventListener('scroll',calPlace,{passive:true});addEventListener('resize',calPlace);
 function setDebt(j,f,v){debts[j][f]=v;if(d&&!annual)calc();clearTimeout(dt);dt=setTimeout(putDebt,500)}
+function addPayment(j,amt){amt=Math.round(amt*100)/100;if(amt<=0)return;const r=debts[j];r[6]=r[6]||[];r[6].push({a:String(amt),d:today()});if(remain(r)<=0)r[5]=today();putDebt();drawDebt();if(d)calc();pushShare()}
 function drawDebt(){calClose();if(!debts){$('debt').innerHTML='<small>Qarzlar o‘qilmadi. Ilovani qayta oching.</small>';return}
- const list=debts.map((r,j)=>(r[3]||'0')!==dtype?'':`<div class="debt"><input placeholder="Kim" data-q="${j}" data-f="0" value="${esc(r[0])}"><input placeholder="Summa" inputmode="decimal" data-q="${j}" data-f="1" value="${esc(r[1])}">${dateBtn(j,4,'Berilgan sana')}${dateBtn(j,2,'Qaytarish muddati')}${r[5]?`<small>Qaytarilgan: ${esc(r[5])}</small>`:`<button data-back="${j}">Qaytarildi</button>`}<button class="del" data-rm="${j}">O‘chirish</button></div>`).join('');
+ const list=debts.map((r,j)=>(r[3]||'0')!==dtype?'':`<div class="debt"><input placeholder="Kim" data-q="${j}" data-f="0" value="${esc(r[0])}"><input placeholder="Summa" inputmode="decimal" data-q="${j}" data-f="1" value="${esc(r[1])}">${dateBtn(j,4,'Berilgan sana')}${dateBtn(j,2,'Qaytarish muddati')}<div class="phist">${(r[6]||[]).map((pp,pi)=>`<span class="pchip">${esc(pp.d)}: ${fmt(num(pp.a))}<button data-pdel="${j}:${pi}" aria-label="To‘lovni o‘chirish">×</button></span>`).join('')}</div>${num(r[1])>0&&remain(r)<=0?`<small class="done">✅ To‘liq yopilgan${r[5]?': '+esc(r[5]):''}</small>`:`<div class="payrow"><input placeholder="To‘lov summasi" inputmode="decimal" data-pay="${j}"><button data-paynow="${j}">To‘lov qo‘shish</button><button data-payfull="${j}">Qoldig‘ini to‘lash</button><small>Qoldiq: ${fmt(remain(r))}</small></div>`}<button class="del" data-rm="${j}">O‘chirish</button></div>`).join('');
  $('debt').innerHTML=`<div class="seg"><button data-type="0" class="${dtype==='0'?'on':''}">Qarz berish</button><button data-type="1" class="${dtype==='1'?'on':''}">Qarz olish</button><button id="debtAdd" class="add">+ Qarz qo‘shish</button></div>`+(list||'<div class="empty">Bu yerda hozircha qarz yo‘q.</div>')}
 function putDebt(){clearTimeout(dt);const s=JSON.stringify(debts),done=er=>$('st').textContent=er?'Saqlanmadi: '+er:'Saqlandi';
  if(cloud){if(s.length>4096)return done('qarzlar juda ko‘p');cloud.setItem('debts',s,done)}else{try{localStorage.setItem('debts',s);done()}catch(x){done(x)}}}
 $('debt').oninput=ev=>{const q=ev.target.dataset;if(!q.q)return;setDebt(q.q,q.f,ev.target.value)};
-$('debt').onclick=ev=>{const b=ev.target,db=b.closest('.date');if(db){calOpen(db);return}if(b.dataset.type){dtype=b.dataset.type;drawDebt();return}if(b.id==='debtAdd')debts.push(['','','',dtype,today(),'']);else if(b.dataset.back!==undefined)debts[b.dataset.back][5]=today();else if(b.dataset.rm!==undefined){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Yana bosing';return}debts.splice(b.dataset.rm,1)}else return;putDebt();drawDebt();if(d)calc();pushShare()};
-get('debts').then(v=>{debts=v?JSON.parse(v):[];drawDebt();if(annual)show();else if(d)calc();paintShare()}).catch(()=>drawDebt());
-function calc(){extra();chart();CATS.forEach((k,n)=>{const el=$('s'+n);if(el)el.textContent=fmt(d.e.reduce((a,r)=>a+(grp(r)===k?num(r[1]):0),0))});const all=total(d),s=spent(d),c=d.e.reduce((a,r)=>a+num(r[2]),0);
- $('left').textContent=fmt(all-s+debtAdj(debts,year,mon));$('in').textContent=fmt(income(d));$('out').textContent=fmt(s);$('sum').textContent='Keshbek: '+fmt(c)}
+$('debt').onclick=ev=>{const b=ev.target,db=b.closest('.date');if(db){calOpen(db);return}if(b.dataset.type){dtype=b.dataset.type;drawDebt();return}if(b.id==='debtAdd')debts.push(['','','',dtype,today(),'',[]]);
+ else if(b.dataset.paynow!==undefined){const j=b.dataset.paynow,box=b.closest('.debt'),inp=box.querySelector('[data-pay]'),amt=Math.min(remain(debts[j]),num(inp.value));if(amt<=0)return;addPayment(j,amt);return}
+ else if(b.dataset.payfull!==undefined){addPayment(b.dataset.payfull,remain(debts[b.dataset.payfull]));return}
+ else if(b.dataset.pdel!==undefined){const[j,pi]=b.dataset.pdel.split(':');debts[j][6].splice(+pi,1);if(remain(debts[j])>0)debts[j][5]='';putDebt();drawDebt();if(d)calc();pushShare();return}
+ else if(b.dataset.rm!==undefined){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Yana bosing';return}debts.splice(b.dataset.rm,1)}else return;putDebt();drawDebt();if(d)calc();pushShare()};
+get('debts').then(v=>{debts=(v?JSON.parse(v):[]).map(r=>{if(!r[6])r[6]=r[5]&&num(r[1])>0?[{a:r[1],d:r[5]}]:[];return r});drawDebt();if(annual)show();else if(d)calc();paintShare()}).catch(()=>drawDebt());
+function calc(){extra();chart();CATS.forEach((k,n)=>{const el=$('s'+n);if(el)el.textContent=fmt(d.e.reduce((a,r)=>a+(grp(r)===k?num(r[1]):0),0))});const all=total(d),s=spent(d)+lentNet(debts,year,mon),c=d.e.reduce((a,r)=>a+num(r[2]),0);
+ $('left').textContent=fmt(all-s+borrowedNet(debts,year,mon));$('in').textContent=fmt(income(d));$('out').textContent=fmt(s);$('sum').textContent='Keshbek: '+fmt(c)}
 let tab='home';
 function view(){document.querySelectorAll('[data-p]').forEach(e=>e.hidden=!e.dataset.p.split(' ').includes(tab));
  document.querySelectorAll('nav button').forEach((b,i)=>{const on=b.dataset.tab===tab;b.className=on?'on':'';if(on)$('nav').style.setProperty('--i',i)});
@@ -231,6 +232,13 @@ if(inc){$('y').value=inc.y;$('m').value=inc.m}
 function apply(){if(!inc||!d)return;d.seen=d.seen||[];if(d.seen.includes(inc.id)){$('st').textContent='Bu xarajat avval qo‘shilgan';return}
  inc.a.forEach(([n,v,g])=>add(g,n,v));d.seen=[...d.seen,inc.id].slice(-30);save();flush();alert(word('Hisobga qo‘shildi'))}
 const DICT={};`
+To‘lov qo‘shish|Добавить платёж|Add payment
+Qoldig‘ini to‘lash|Погасить остаток|Pay remainder
+Qoldiq|Остаток|Remaining
+To‘liq yopilgan|Полностью закрыт|Fully settled
+Qarz berildi|Выдан долг|Debt given
+To‘lov summasi|Сумма платежа|Payment amount
+To‘lovni o‘chirish|Удалить платёж|Delete payment
 Bozor|Рынок|Bazaar
 Tushlik|Обед|Lunch
 Kafe|Кафе|Cafe
@@ -375,7 +383,7 @@ Fayl tayyorlanmoqda…|Готовим файл…|Preparing the file…
 Excel fayl bot chatiga yuborildi.|Excel-файл отправлен в чат с ботом.|The Excel file was sent to the bot chat.
 Ilovani Telegramdagi bot ichidan oching.|Откройте приложение через бота в Telegram.|Open the app from the bot in Telegram.
 Yuborilmadi. Internet va Worker manzilini tekshiring.|Не отправлено. Проверьте интернет и адрес Worker.|Not sent. Check the connection and Worker address.`.trim().split('\n').forEach(l=>{const[u,r,e]=l.split('|');DICT[u]={ru:r,en:e}});
-const RULES=[[/^Yoqilgan, oxirgi yuborilgan: (.+)$/,'Включено, последняя отправка: $1','On, last sent: $1'],[/^Qarz: (.+)$/,'Долги: $1','Debts: $1'],[/^Qaytarilgan: (.+)$/,'Возвращён: $1','Returned: $1'],[/^(\d{4})-yilga (\d+) oyni yozish$/,'Записать $2 мес. в $1 год','Write $2 months into $1'],[/^Kuniga (.+) sarflash mumkin \((\d+) kun\)$/,'Можно тратить $1 в день ($2 дн.)','You can spend $1 a day ($2 days)'],[/^(.+): qator qo‘shish$/,'$1: добавить строку','$1: add row'],[/^Keshbek: (.+)$/,'Кешбэк: $1','Cashback: $1'],[/^▲ (.+) ko‘p$/,'▲ на $1 больше','▲ $1 more'],[/^▼ (.+) kam$/,'▼ на $1 меньше','▼ $1 less'],[/^(\d{4})-yil$/,'$1 год','Year $1'],[/^Qo‘shildi: (.+)$/,'Добавлено: $1','Added: $1'],[/^Saqlanmadi: (.+)$/,'Не сохранено: $1','Not saved: $1'],[/^Yuborilmadi: (.+)$/,'Не отправлено: $1','Not sent: $1']];
+const RULES=[[/^Qoldiq: (.+)$/,'Остаток: $1','Remaining: $1'],[/^To‘liq yopilgan: (.+)$/,'Полностью закрыт: $1','Fully settled: $1'],[/^Qarz berildi: (.+)$/,'Выдан долг: $1','Debt given: $1'],[/^Yoqilgan, oxirgi yuborilgan: (.+)$/,'Включено, последняя отправка: $1','On, last sent: $1'],[/^Qarz: (.+)$/,'Долги: $1','Debts: $1'],[/^Qaytarilgan: (.+)$/,'Возвращён: $1','Returned: $1'],[/^(\d{4})-yilga (\d+) oyni yozish$/,'Записать $2 мес. в $1 год','Write $2 months into $1'],[/^Kuniga (.+) sarflash mumkin \((\d+) kun\)$/,'Можно тратить $1 в день ($2 дн.)','You can spend $1 a day ($2 days)'],[/^(.+): qator qo‘shish$/,'$1: добавить строку','$1: add row'],[/^Keshbek: (.+)$/,'Кешбэк: $1','Cashback: $1'],[/^▲ (.+) ko‘p$/,'▲ на $1 больше','▲ $1 more'],[/^▼ (.+) kam$/,'▼ на $1 меньше','▼ $1 less'],[/^(\d{4})-yil$/,'$1 год','Year $1'],[/^Qo‘shildi: (.+)$/,'Добавлено: $1','Added: $1'],[/^Saqlanmadi: (.+)$/,'Не сохранено: $1','Not saved: $1'],[/^Yuborilmadi: (.+)$/,'Не отправлено: $1','Not sent: $1']];
 let lang='uz';
 try{lang=localStorage.getItem('lang')||''}catch(e){lang=''}
 if(!lang){const c=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.language_code;lang=['ru','en'].includes(c)?c:'uz'}
@@ -445,14 +453,18 @@ function book(data,debtList,y){
  data.forEach((x,m)=>{const name='01.'+String(m+1).padStart(2,'0')+'.'+y,s=wb.addWorksheet(name);
   [28,22,18,18,36].forEach((w,i)=>s.getColumn(i+1).width=w);
   const set=(a,v,f)=>{const c=s.getCell(a);c.value=v;c.alignment={horizontal:'center'};if(f)c.numFmt=f;return c};
-  const adj=round(debtAdj(debtList,y,m)),inc=x.i.map(num),all=round(total(x)),MIN=[4,2,5,7,4,12,2,0],rows=ORDER.flatMap(g=>{const a=x.e.filter(r=>(r[0]||r[1]||r[2])&&grp(r)===g),n=MIN[['Aloqa va internet','Transport','Naqd (Cash)','Ovqat','Rivojlanish','Market','Komunal','Boshqa'].indexOf(g)];while(a.length<n)a.push(['','','',g]);return a});
-  const end=Math.max(50,2+rows.length),t=end+1,sp=round(spent(x)),cb=round(rows.reduce((a,r)=>a+num(r[2]),0));
+  const inc=x.i.map(num),all=round(total(x)),MIN=[4,2,5,7,4,12,2,0],rows=ORDER.flatMap(g=>{const a=x.e.filter(r=>(r[0]||r[1]||r[2])&&grp(r)===g),n=MIN[['Aloqa va internet','Transport','Naqd (Cash)','Ovqat','Rivojlanish','Market','Komunal','Boshqa'].indexOf(g)];while(a.length<n)a.push(['','','',g]);return a});
+  const dk=y+'-'+String(m+1).padStart(2,'0');
+  (debtList||[]).forEach(r=>{if(r[3]!='1'&&String(r[4]||'').startsWith(dk)&&num(r[1])>0)rows.push(['Qarz berildi: '+(r[0]||'?'),r[1],'']);
+   (r[6]||[]).forEach(pp=>{if(r[3]!='1'&&String(pp.d||'').startsWith(dk))rows.push(['Qarz qaytdi: '+(r[0]||'?'),String(-num(pp.a)),''])})});
+  const borrowed=round(borrowedNet(debtList,y,m));
+  const end=Math.max(50,2+rows.length),t=end+1,sp=round(rows.reduce((a,r)=>a+num(r[1]),0)),cb=round(rows.reduce((a,r)=>a+num(r[2]),0));
   set('A1',ru[m]);set('B1',new Date(Date.UTC(y,m,1)),'dd.mm.yyyy');set('C1',{formula:'SUM(D1:D4)',result:all},F);
   ['Зарплата','Остатка пр.го м.а','Avans','Приход (другой)'].forEach((l,i)=>{set('D'+(i+1),inc[i]||null,F);set('E'+(i+1),l)});
   set('D5',{formula:'D1+D4+D3',result:round(income(x))},F);set('E5','Чистый пр.');
   ['Название','Месечный расход','Кеш-бэк'].forEach((h,i)=>{const c=s.getCell(2,i+1);c.value=h;c.font={bold:true,color:{argb:'FFFFFFFF'}};fill(c,'FF4F81BD')});
   rows.forEach((r,j)=>{set('A'+(j+3),r[0]||null);set('B'+(j+3),r[1]?num(r[1]):null,F);set('C'+(j+3),r[2]?num(r[2]):null,F)});
-  fill(set('A'+t,{formula:`C1-B${t}`+(adj?`+(${adj})`:''),result:round(all-sp+adj)},F),'FF00B050');
+  fill(set('A'+t,{formula:`C1-B${t}`+(borrowed?`+(${borrowed})`:''),result:round(all-sp+borrowed)},F),'FF00B050');
   fill(set('B'+t,{formula:`SUM(B3:B${end})`,result:sp},F),'FFFFFF00');
   set('C'+t,{formula:`SUM(C3:C${end})`,result:cb},F);set('A'+(t+1),'Остатка');set('B'+(t+1),'Расход');
   const line={style:'thin'},box={left:line,right:line,top:line,bottom:line};
@@ -461,7 +473,7 @@ function book(data,debtList,y){
   for(let n=3;n<=end;n++){const r=rows[n-3],color=r&&XC[grp(r)];for(let k=1;k<=3;k++){const c=s.getCell(n,k);c.border={bottom:{style:'thin',color:{argb:'FF95B3D7'}}};c.alignment={horizontal:k>1?'center':'left'};
     if(color){fill(c,'FF'+color);}else if(n%2)fill(c,'FFDCE6F1')}}
   for(const a of ['A','B','C'])s.getCell(a+t).border=box;s.getCell('B'+t).font={color:{argb:'FFFF0000'}};fill(s.getCell('C'+t),'FFFFFF00');
-  totals.push([name,t,round(all-sp+adj),round(income(x))])});
+  totals.push([name,t,round(all-sp+borrowed),round(income(x))])});
  const s=wb.addWorksheet('Сумма');[14,18,18,18,14].forEach((w,i)=>s.getColumn(i+1).width=w);
  s.addRow(['№','Остатка','Доход']);
  totals.forEach(([n,t,l,g],m)=>s.addRow([ru[m],{formula:`'${n}'!A${t}`,result:l},{formula:`'${n}'!D5`,result:g}]));
